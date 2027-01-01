@@ -68,7 +68,8 @@ Frigate FOV unit: 1.0 = shift the view by half a frame.
    (all in `.env`): `CALIBRATE_SNAPSHOT_URL` (Frigate `latest.jpg`; otherwise the camera's
    `GetSnapshotUri` is used), `CALIBRATE_RTSP_URL`, `CALIBRATE_RETURN_PRESET`,
    `CALIBRATE_PROFILE`, and `CALIBRATE_ARGS` (extra flags such as `--steps` or `--mode`).
-   Calibration reports are written to `state/calibration/`. A failed calibration is logged
+   Calibration reports are written to `state/calibration/` (falling back to
+   `/tmp/ptz4frigate/calibration/` if `/state` is not writable). A failed calibration is logged
    and the proxy starts with the existing `config.json`; it does not restart-loop or retry
    credentials.
 

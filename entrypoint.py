@@ -46,6 +46,40 @@ def select_config(env):
     return configured
 
 
+def ensure_writable_dir(path):
+    """Create path if needed and verify a file can be written inside it.
+
+    Returns:
+        bool: True when the directory is writable, False on OSError.
+    """
+    path = Path(path)
+    try:
+        path.mkdir(parents=True, exist_ok=True)
+        probe = path / ('.write-test-%s' % os.getpid())
+        probe.write_bytes(b'')
+        probe.unlink()
+        return True
+    except OSError:
+        return False
+
+
+def calibration_dir(env):
+    """Pick a writable calibration directory, falling back to /tmp when /state is unavailable.
+
+    Returns:
+        Path or None: the writable directory, or None if neither option is writable.
+    """
+    requested = Path(env.get('CALIBRATION_DIR', '/state/calibration'))
+    if ensure_writable_dir(requested):
+        return requested
+    fallback = Path(env.get('CALIBRATION_FALLBACK_DIR', '/tmp/ptz4frigate/calibration'))
+    if ensure_writable_dir(fallback):
+        log('calibration dir %s is not writable; using %s' % (requested, fallback))
+        return fallback
+    log('calibration dir %s is not writable and fallback %s failed' % (requested, fallback))
+    return None
+
+
 def calibration_command(env, out_path, report_prefix):
     """Build the calibrate.py command from container environment variables.
 
@@ -108,17 +142,16 @@ def run_calibration(env):
     """Run calibrate.py on startup and point CONFIG_FILE at the merged config on success.
 
     Side effects: writes calibration output under CALIBRATION_DIR (default
-    /state/calibration); updates env['CONFIG_FILE'] only when calibration and
-    merge both succeed. Failures are logged and left non-fatal.
+    /state/calibration, or /tmp/ptz4frigate/calibration when that is not
+    writable); updates env['CONFIG_FILE'] only when calibration and merge both
+    succeed. Failures are logged and left non-fatal.
     """
-    cal_dir = Path(env.get('CALIBRATION_DIR', '/state/calibration'))
+    cal_dir = calibration_dir(env)
+    if cal_dir is None:
+        log('no writable calibration directory; continuing without calibration')
+        return
     out_path = cal_dir / 'calibration_fragment.json'
     report_prefix = cal_dir / 'calibration_report'
-    try:
-        cal_dir.mkdir(parents=True, exist_ok=True)
-    except OSError as exc:
-        log('cannot create calibration dir %s: %s; continuing without calibration' % (cal_dir, exc))
-        return
     for stale in (out_path, Path(str(report_prefix) + '.json'), Path(str(report_prefix) + '.md')):
         try:
             stale.unlink()
@@ -144,7 +177,7 @@ def run_calibration(env):
         log('calibration produced no fragment at %s; continuing with existing config' % out_path)
         return
     base_path = env.get('CONFIG_FILE', '/app/config.json')
-    runtime_path = env.get('CALIBRATED_CONFIG_FILE', '/state/config.json')
+    runtime_path = Path(env.get('CALIBRATED_CONFIG_FILE', str(cal_dir.parent / 'config.json')))
     try:
         apply_fragment(base_path, out_path, runtime_path)
     except Exception as exc:

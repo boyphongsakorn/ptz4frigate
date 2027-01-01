@@ -23,8 +23,10 @@ The Docker entrypoint runs `calibrate.py` on every container start when
 `CALIBRATE_ON_START` is enabled (the default). It uses `CAMERA_URL`, `CAMERA_USER` and the
 `CAMERA_PASSWORD` environment variable, plus optional `CALIBRATE_SNAPSHOT_URL` or
 `CALIBRATE_RTSP_URL`, `CALIBRATE_RETURN_PRESET`, `CALIBRATE_PROFILE` and `CALIBRATE_ARGS`.
-Output and reports go to `/state/calibration/` (host `./state/calibration/`). On success
-`schema.py` merges the fragment into `/state/config.json` and the proxy uses that file;
+Output and reports go to `/state/calibration/` (host `./state/calibration/`); if `/state`
+is not mounted or not writable, they fall back to `/tmp/ptz4frigate/calibration/` and the
+runtime config to `/tmp/ptz4frigate/config.json`. On success
+`schema.py` merges the fragment into the runtime `config.json` and the proxy uses that file;
 login credentials stay in the environment and the mounted `config.json` is not modified.
 If `config.json` is missing, the container falls back to the bundled `config.example.json`.
 On failure the error is logged and the proxy starts with the existing config. Set
