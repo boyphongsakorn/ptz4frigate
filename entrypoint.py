@@ -26,6 +26,26 @@ def enabled(value):
     return str(value).strip().lower() not in ('', '0', 'false', 'no', 'off')
 
 
+def select_config(env):
+    """Use CONFIG_FILE when it is a readable file, otherwise fall back to config.example.json.
+
+    Updates env['CONFIG_FILE'] when the fallback is selected.
+
+    Returns:
+        Path: the selected config path.
+    """
+    configured = Path(env.get('CONFIG_FILE', '/app/config.json'))
+    if configured.is_file():
+        return configured
+    fallback = Path(env.get('CONFIG_FALLBACK_FILE', str(APP_DIR / 'config.example.json')))
+    if fallback.is_file():
+        log('config %s not found; using %s' % (configured, fallback))
+        env['CONFIG_FILE'] = str(fallback)
+        return fallback
+    log('config %s not found and fallback %s is missing' % (configured, fallback))
+    return configured
+
+
 def calibration_command(env, out_path, report_prefix):
     """Build the calibrate.py command from container environment variables.
 
@@ -137,6 +157,7 @@ def run_calibration(env):
 def main():
     """Run startup calibration if enabled, then exec the container command."""
     env = dict(os.environ)
+    select_config(env)
     if enabled(env.get('CALIBRATE_ON_START', '1')):
         run_calibration(env)
     command = sys.argv[1:] or [sys.executable, str(APP_DIR / 'proxy.py')]

@@ -26,6 +26,7 @@ The Docker entrypoint runs `calibrate.py` on every container start when
 Output and reports go to `/state/calibration/` (host `./state/calibration/`). On success
 `schema.py` merges the fragment into `/state/config.json` and the proxy uses that file;
 login credentials stay in the environment and the mounted `config.json` is not modified.
+If `config.json` is missing, the container falls back to the bundled `config.example.json`.
 On failure the error is logged and the proxy starts with the existing config. Set
 `CALIBRATE_ON_START=0` to disable startup calibration.
 

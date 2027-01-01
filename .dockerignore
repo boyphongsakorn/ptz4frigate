@@ -6,4 +6,5 @@
 !verify_readonly.py
 !calibrate.py
 !entrypoint.py
+!config.example.json
 !Dockerfile

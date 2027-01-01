@@ -48,7 +48,9 @@ Frigate FOV unit: 1.0 = shift the view by half a frame.
    PUBLIC_URL=http://192.0.2.20:8899/onvif/service    # address of the proxy as Frigate sees it
    ```
 
-2. Copy `config.example.json` to `config.json`, then start the proxy:
+2. Optionally copy `config.example.json` to `config.json` (if `config.json` is missing or not
+   mounted, the container automatically falls back to the bundled `config.example.json`),
+   then start the proxy:
 
    ```sh
    cp config.example.json config.json
