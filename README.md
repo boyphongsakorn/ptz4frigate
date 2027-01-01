@@ -69,9 +69,11 @@ Frigate FOV unit: 1.0 = shift the view by half a frame.
    `GetSnapshotUri` is used), `CALIBRATE_RTSP_URL`, `CALIBRATE_RETURN_PRESET`,
    `CALIBRATE_PROFILE`, and `CALIBRATE_ARGS` (extra flags such as `--steps` or `--mode`).
    Calibration reports are written to `state/calibration/` (falling back to
-   `/tmp/ptz4frigate/calibration/` if `/state` is not writable). A failed calibration is logged
-   and the proxy starts with the existing `config.json`; it does not restart-loop or retry
-   credentials.
+   `/tmp/ptz4frigate/calibration/` if `/state` is not writable). On a non-auth calibration
+   error the entrypoint waits `CALIBRATE_HOME_DELAY` (default 30 s), sends `GotoPreset` to
+   `CALIBRATE_HOME_PRESET` (default: `CALIBRATE_RETURN_PRESET`, else `home`), then starts
+   the proxy with the existing `config.json`. Set `CALIBRATE_RECOVER_HOME=0` to disable
+   this recovery; auth failures never resend credentials. It does not restart-loop.
 
    To calibrate manually instead (see [CALIBRATION.md](CALIBRATION.md)), run `--dry-run`
    first, then merge the resulting fragment into `config.json`:

@@ -29,8 +29,12 @@ runtime config to `/tmp/ptz4frigate/config.json`. On success
 `schema.py` merges the fragment into the runtime `config.json` and the proxy uses that file;
 login credentials stay in the environment and the mounted `config.json` is not modified.
 If `config.json` is missing, the container falls back to the bundled `config.example.json`.
-On failure the error is logged and the proxy starts with the existing config. Set
-`CALIBRATE_ON_START=0` to disable startup calibration.
+On a non-authentication calibration error the entrypoint waits `CALIBRATE_HOME_DELAY`
+(default 30 seconds), then sends `GotoPreset` for `CALIBRATE_HOME_PRESET` (falling back to
+`CALIBRATE_RETURN_PRESET`, then `home`) before starting the proxy with the existing config.
+Authentication failures (exit code 3) skip this recovery so credentials are never retried.
+Set `CALIBRATE_RECOVER_HOME=0` to disable recovery and `CALIBRATE_ON_START=0` to disable
+startup calibration.
 
 Frame source (pick one): `--snapshot-url` (Frigate `/api/<cam>/latest.jpg`, go2rtc `frame.jpeg`),
 `--rtsp-url`, or by default the camera's own `GetSnapshotUri`. Other useful flags: `--steps`,

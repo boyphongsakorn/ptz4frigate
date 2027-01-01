@@ -10,6 +10,7 @@ import os
 import shlex
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 APP_DIR = Path(__file__).resolve().parent
@@ -112,6 +113,46 @@ def calibration_command(env, out_path, report_prefix):
     return args
 
 
+def recover_home_preset(env, returncode):
+    """After a calibration error, wait then send the camera to its home preset.
+
+    Auth failures (exit code 3) are never retried, matching calibrate.py's safety
+    rule. Delay, preset token and enable/disable are configurable by environment.
+    """
+    if returncode == 3:
+        log('calibration had an auth failure; skipping home preset to avoid retrying credentials')
+        return
+    if not enabled(env.get('CALIBRATE_RECOVER_HOME', '1')):
+        return
+    try:
+        delay = float(env.get('CALIBRATE_HOME_DELAY', '30'))
+    except ValueError:
+        delay = 30.0
+    if delay > 0:
+        log('waiting %gs before moving camera to home preset' % delay)
+        time.sleep(delay)
+    token = (env.get('CALIBRATE_HOME_PRESET', '').strip()
+             or env.get('CALIBRATE_RETURN_PRESET', '').strip()
+             or 'home')
+    profile = env.get('CALIBRATE_PROFILE', '').strip() or 'profile_1'
+    password = env.get(env.get('CALIBRATE_PASSWORD_ENV', 'CAMERA_PASSWORD'), '')
+    try:
+        import calibrate
+        client = calibrate.OnvifClient(
+            env['CAMERA_URL'], env.get('CAMERA_USER', 'admin'), password, profile,
+            min_interval=0, timeout=10)
+        if profile == 'auto':
+            tokens = client.get_profiles()
+            if not tokens:
+                raise RuntimeError('GetProfiles returned no profile')
+            client.profile = tokens[0]
+        client.goto_preset(token)
+    except Exception as exc:
+        log('home preset %s failed: %s' % (token, exc))
+        return
+    log('moved camera to home preset %s' % token)
+
+
 def apply_fragment(base_path, fragment_path, runtime_path):
     """Merge a calibration fragment into the base config and write runtime_path atomically.
 
@@ -172,6 +213,7 @@ def run_calibration(env):
         return
     if result.returncode != 0:
         log('calibration failed (exit %s); continuing with existing config' % result.returncode)
+        recover_home_preset(env, result.returncode)
         return
     if not out_path.is_file():
         log('calibration produced no fragment at %s; continuing with existing config' % out_path)
