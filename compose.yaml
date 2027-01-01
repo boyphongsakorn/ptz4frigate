@@ -14,14 +14,22 @@ services:
       PORT: '8899'
       CONFIG_FILE: /app/config.json
       AUTH_LATCH_FILE: /state/auth-failed
+      CALIBRATE_ON_START: ${CALIBRATE_ON_START:-1}
+      CALIBRATE_ARGS: ${CALIBRATE_ARGS:-}
+      CALIBRATE_PROFILE: ${CALIBRATE_PROFILE:-}
+      CALIBRATE_SNAPSHOT_URL: ${CALIBRATE_SNAPSHOT_URL:-}
+      CALIBRATE_RTSP_URL: ${CALIBRATE_RTSP_URL:-}
+      CALIBRATE_RETURN_PRESET: ${CALIBRATE_RETURN_PRESET:-}
     volumes:
       - ./config.json:/app/config.json:ro
       - ./state:/state
     read_only: true
+    tmpfs:
+      - /tmp
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     pids_limit: 64
-    mem_limit: 128m
+    mem_limit: 512m
     logging:
       driver: json-file
       options:
@@ -32,3 +40,4 @@ services:
       interval: 30s
       timeout: 3s
       retries: 3
+      start_period: 10m

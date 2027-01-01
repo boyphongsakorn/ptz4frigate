@@ -2,5 +2,8 @@
 !proxy.py
 !schema.py
 !motion.py
+!clocks.py
 !verify_readonly.py
+!calibrate.py
+!entrypoint.py
 !Dockerfile

@@ -59,8 +59,19 @@ Frigate FOV unit: 1.0 = shift the view by half a frame.
    The container runs as uid 65534, so `state/` must be writable by it (for example
    `chown 65534:65534 state`).
 
-3. Calibrate (needs `numpy` and `opencv-python-headless`; see [CALIBRATION.md](CALIBRATION.md)).
-   Run `--dry-run` first, then merge the resulting fragment into `config.json`:
+3. Calibrate. On container startup the entrypoint runs `calibrate.py` automatically with
+   `CAMERA_URL`, `CAMERA_USER` and `CAMERA_PASSWORD`, applies the measured fragment to the
+   read-only `config.json` as `/state/config.json`, and then starts the proxy. Set
+   `CALIBRATE_ON_START=0` in `.env` to skip startup calibration. Useful optional settings
+   (all in `.env`): `CALIBRATE_SNAPSHOT_URL` (Frigate `latest.jpg`; otherwise the camera's
+   `GetSnapshotUri` is used), `CALIBRATE_RTSP_URL`, `CALIBRATE_RETURN_PRESET`,
+   `CALIBRATE_PROFILE`, and `CALIBRATE_ARGS` (extra flags such as `--steps` or `--mode`).
+   Calibration reports are written to `state/calibration/`. A failed calibration is logged
+   and the proxy starts with the existing `config.json`; it does not restart-loop or retry
+   credentials.
+
+   To calibrate manually instead (see [CALIBRATION.md](CALIBRATION.md)), run `--dry-run`
+   first, then merge the resulting fragment into `config.json`:
 
    ```sh
    export CAMERA_PASSWORD='...'
